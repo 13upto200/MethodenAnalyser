@@ -5,6 +5,26 @@ Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Bugsweep: Webapp-Companion-Sicherheit, ZIP-Ingestion, Entwurfs-/Report-Persistenz & Store-Preflight (2026-12-20)
+- **Webapp HTTP- & Statik-Sicherheit (`webapp/server.py`)**:
+  - `STATIC_ROOT.parent`-Fallback auf registrierte Web-/PWA-Asset-Endungen (`CONTENT_TYPES_BY_SUFFIX`) beschränkt sowie `_resolve_under()` gegen Steuerzeichen/Nullbytes (`%00`), Dotfiles/Dot-Verzeichnisse und Windows-Laufwerkspräfixe (`:`) gehärtet, sodass `GET /server.py`, `GET /__init__.py`, `GET /.env`, `GET /C:app.js` und `GET /foo%00.png` deterministisch `HTTP 404` liefern.
+  - `do_HEAD`-Unterstützung für Health-, Runtime-, Übersetzungs- und Statik-Endpunkte sowie Schutz gegen `BrokenPipeError`/`ConnectionResetError`/`ConnectionAbortedError` (inkl. Header-Flush) ergänzt.
+  - Query-Parsing auf `/api/translations` auf `urllib.parse.parse_qs` mit BCP-47-Basiscode-Normalisierung (`es-ES` -> `es`, URL-Decoding) umgestellt.
+  - Thread-sichere Wiederherstellung der Laufzeitsprache (`_ANALYZE_LANG_LOCK`) in `analyze_payload()`, damit sprachspezifische Requests keine globale Sprachmutation in Folgerequests hinterlassen.
+- **ZIP-Archiv-Ingestion & Decompression-Bomb-Schutz (`webapp/server.py`)**:
+  - Chunk-weises Entpacken in `_extract_python_zip()` erzwingt `MAX_ZIP_MEMBER_SIZE` (512 KB) und `MAX_ZIP_TOTAL_BYTES` (2048 KB) auf den real entpackten Bytes (Schutz gegen manipulierte ZIP-Header) und wandelt verschlüsselte/defekte Deflate-, BZip2- und LZMA-Streams deterministisch in `HTTP 400` statt `HTTP 500` um.
+  - Abweisung von Windows-Laufwerks-/ADS-Doppelpunkten (`:`), reservierten DOS-Gerätenamen (`CON`, `NUL`, `COM0..9`, `LPT0..9`, `COM¹..³`, `LPT¹..³` usw.), nachgestellten Punkten/Leerzeichen, Unix-Symlink-Einträgen sowie kollidierenden Datei-/Ordnerpfaden im ZIP.
+- **Browser-Entwurfsschutz, API-Fehlerklassifikation & Service-Worker-Cache (`webapp/static/app.js`, `webapp/static/service-worker.js`)**:
+  - `draftCodeBuffer` bewahrt eingegebenen Python-Quelltext beim Umschalten in den `ZIP`-Modus und zurück in `Snippet`/`Datei` verlustfrei im Editor und in `localStorage`.
+  - `analyzeCurrentSource()` trennt HTTP-Validierungs-/Syntaxfehler (`400`/`413`/`422`) sauber von echten Netzwerkausfällen (kein falscher `"Server nicht erreichbar"`-Status bei Syntaxfehlern im analysierten Code).
+  - `restoreLastReport()` und `normalizeImportedReport()` validieren gespeicherte bzw. importierte Reports inkl. verschachtelter Finding-Maps und Fehlerlisten, setzen den `resultState` konsistent und verwerfen korrupte Speicherwerte; `renderMobileGuide()` ersetzt `innerHTML` durch DOM-sicheres `replaceChildren()`.
+  - `service-worker.js` auf `methodenanalyser-webapp-v4` (`ASSET_HASH = '35f0d96b8d3a'`) aktualisiert und Cache-Writes auf erfolgreiche `GET`-Antworten derselben Origin begrenzt.
+- **Store-Readiness & WACK-Preflight-Validierung (`scripts/check_store_readiness.py`, `scripts/run_windows_wack.py`)**:
+  - Exakte PNG-IHDR-Dimensionsprüfung für alle Store-Kacheln (`44x44` bis `310x310` inkl. `StoreLogo.png` `50x50`) sowie Segmentgrenzen-Prüfung beim Versionsabgleich (`3.0.2` vs. `3.0.20.0`) ergänzt.
+  - `run_windows_wack.py` härtet `load_store_config()` gegen Nicht-Objekt-JSON, prüft Richtlinie 10.1.3 über alle 6 Tier-2-Sprachen und unterlässt im `--dry-run`-Modus jeglichen XML-Dateischreibzugriff.
+- **Automatisierte Regressionstests (`tests/test_bugsweep_webapp_and_store_preflight_20261220.py`)**:
+  - 8 neue hermetische End-to-End-Regressionstests (HTTP/ZIP, Node-VM-Frontend, Store-Preflight).
+
 ### CI-Korrektur: Lint- und Testlauf auf `master` wiederhergestellt (2026-11-11)
 - **Ruff**: 23 Befunde behoben, an denen alle 12 Matrixjobs vor dem Testschritt scheiterten. Fehlerbehandlungen in `MethodenAnalyser3.py`, `manage_translations.py`, `scripts/check_store_readiness.py` und `scripts/run_windows_wack.py` fangen jetzt die erwarteten Datei-, Daten-, XML- und Tk-Fehler statt pauschal `Exception`. Keine Lint-Regel wurde abgeschaltet.
 - **Python 3.10**: `tests/test_security_license_contract.py` und `scripts/check_store_readiness.py` fallen auf `tomli` zurück, weil `tomllib` erst ab Python 3.11 zur Standardbibliothek gehört.

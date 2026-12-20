@@ -7,13 +7,37 @@ import io
 import ipaddress
 import json
 import socket
+import stat
+import struct
 import sys
 import tempfile
+import threading
 import zipfile
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+
+try:
+    import lzma
+
+    _ZIP_STREAM_ERRORS: tuple[type[BaseException], ...] = (
+        zlib.error,
+        EOFError,
+        RuntimeError,
+        zipfile.BadZipFile,
+        struct.error,
+        lzma.LZMAError,
+    )
+except ImportError:  # pragma: no cover -- optional stdlib C extension
+    _ZIP_STREAM_ERRORS = (
+        zlib.error,
+        EOFError,
+        RuntimeError,
+        zipfile.BadZipFile,
+        struct.error,
+    )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = Path(__file__).resolve().parent / "static"
@@ -22,6 +46,7 @@ MAX_REQUEST_SIZE = 2 * 1024 * 1024
 MAX_ZIP_FILE_COUNT = 64
 MAX_ZIP_MEMBER_SIZE = 512 * 1024
 MAX_ZIP_TOTAL_BYTES = 2 * 1024 * 1024
+ZIP_READ_CHUNK_SIZE = 65536
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -34,6 +59,7 @@ from MethodenAnalyser3 import (
     build_json_report,
     generate_project_report,
     generate_report,
+    get_translator,
     set_runtime_language,
 )
 from translator import (
@@ -54,6 +80,19 @@ CONTENT_TYPES_BY_SUFFIX = {
     ".svg": "image/svg+xml",
     ".webmanifest": "application/manifest+json; charset=utf-8",
 }
+_WINDOWS_RESERVED_STEMS = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    "CLOCK$",
+    "CONIN$",
+    "CONOUT$",
+    *(f"COM{index}" for index in range(10)),
+    *(f"LPT{index}" for index in range(10)),
+    *(f"{prefix}{sup}" for prefix in ("COM", "LPT") for sup in ("\xb9", "\xb2", "\xb3")),
+}
+_ANALYZE_LANG_LOCK = threading.RLock()
 
 
 def _clean_filename(filename: Any, source_kind: str) -> str:
@@ -88,19 +127,58 @@ def _decode_zip_bytes(encoded_zip: Any) -> bytes:
         raise ValueError("ZIP-Inhalt ist kein gültiges Base64-Archiv.") from exc
 
 
+def _validate_zip_member_parts(raw_filename: str) -> list[str]:
+    if not raw_filename or any(ord(ch) < 32 for ch in raw_filename) or ":" in raw_filename:
+        raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {raw_filename}")
+
+    normalized = raw_filename.replace("\\", "/")
+    if normalized.startswith("/"):
+        raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {raw_filename}")
+
+    parts = normalized.split("/")
+    for part in parts:
+        if part in {"", ".", ".."} or part.endswith((".", " ")):
+            raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {raw_filename}")
+        stem = part.split(".", 1)[0].strip().upper()
+        if stem in _WINDOWS_RESERVED_STEMS:
+            raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {raw_filename}")
+    return parts
+
+
 def _safe_zip_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     python_members: list[zipfile.ZipInfo] = []
+    seen_files_ci: set[str] = set()
+    seen_dirs_ci: set[str] = set()
     total_size = 0
 
     for info in archive.infolist():
         if info.is_dir():
             continue
 
-        relative_path = PurePosixPath(info.filename.replace("\\", "/"))
+        parts = _validate_zip_member_parts(info.filename)
+        file_type = stat.S_IFMT((info.external_attr >> 16) & 0xFFFF)
+        if stat.S_ISLNK(file_type) or (
+            file_type != 0 and not stat.S_ISREG(file_type) and not stat.S_ISDIR(file_type)
+        ):
+            raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {info.filename}")
+
+        relative_path = PurePosixPath(*parts)
         if relative_path.is_absolute() or ".." in relative_path.parts:
             raise ValueError(f"Unsicherer ZIP-Pfad erkannt: {info.filename}")
         if relative_path.suffix.lower() != ".py":
             continue
+
+        if info.flag_bits & 0x1:
+            raise ValueError(f"Verschlüsseltes ZIP-Archiv wird nicht unterstützt: {info.filename}")
+
+        ci_parts = [part.lower() for part in parts]
+        ci_file = "/".join(ci_parts)
+        if ci_file in seen_files_ci or ci_file in seen_dirs_ci:
+            raise ValueError(f"Kollidierender ZIP-Pfad erkannt: {info.filename}")
+        for depth in range(1, len(ci_parts)):
+            ancestor = "/".join(ci_parts[:depth])
+            if ancestor in seen_files_ci:
+                raise ValueError(f"Kollidierender ZIP-Pfad erkannt: {info.filename}")
 
         if len(python_members) >= MAX_ZIP_FILE_COUNT:
             raise ValueError(f"ZIP enthält mehr als {MAX_ZIP_FILE_COUNT} Python-Dateien.")
@@ -113,6 +191,9 @@ def _safe_zip_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         if total_size > MAX_ZIP_TOTAL_BYTES:
             raise ValueError(f"ZIP enthält mehr als {MAX_ZIP_TOTAL_BYTES // 1024} KB Python-Code.")
 
+        seen_files_ci.add(ci_file)
+        for depth in range(1, len(ci_parts)):
+            seen_dirs_ci.add("/".join(ci_parts[:depth]))
         python_members.append(info)
 
     if not python_members:
@@ -123,23 +204,51 @@ def _safe_zip_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
 
 def _extract_python_zip(zip_bytes: bytes, target_root: Path) -> int:
     target_root = target_root.resolve()
+    total_written = 0
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
         members = _safe_zip_members(archive)
         for info in members:
-            relative_path = PurePosixPath(info.filename.replace("\\", "/"))
-            target_path = (target_root / Path(*relative_path.parts)).resolve()
+            parts = _validate_zip_member_parts(info.filename)
+            target_path = (target_root / Path(*parts)).resolve()
             if target_root not in target_path.parents:
                 raise ValueError(f"Unsicherer Zielpfad im ZIP: {info.filename}")
             target_path.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info, "r") as src, open(target_path, "wb") as dst:
-                dst.write(src.read())
+            member_written = 0
+            try:
+                try:
+                    src_ctx = archive.open(info, "r")
+                except (*_ZIP_STREAM_ERRORS, OSError) as exc:
+                    raise ValueError("ZIP-Archiv ist beschädigt oder verschlüsselt.") from exc
+                with open(target_path, "wb") as dst:
+                    try:
+                        with src_ctx as src:
+                            while True:
+                                try:
+                                    chunk = src.read(ZIP_READ_CHUNK_SIZE)
+                                except (*_ZIP_STREAM_ERRORS, OSError) as exc:
+                                    raise ValueError("ZIP-Archiv ist beschädigt oder verschlüsselt.") from exc
+                                if not chunk:
+                                    break
+                                member_written += len(chunk)
+                                if member_written > MAX_ZIP_MEMBER_SIZE:
+                                    raise ValueError(
+                                        f"ZIP-Datei {info.filename} ist größer als {MAX_ZIP_MEMBER_SIZE // 1024} KB."
+                                    )
+                                total_written += len(chunk)
+                                if total_written > MAX_ZIP_TOTAL_BYTES:
+                                    raise ValueError(
+                                        f"ZIP enthält mehr als {MAX_ZIP_TOTAL_BYTES // 1024} KB Python-Code."
+                                    )
+                                dst.write(chunk)
+                    except _ZIP_STREAM_ERRORS as exc:
+                        raise ValueError("ZIP-Archiv ist beschädigt oder verschlüsselt.") from exc
+            except ValueError:
+                target_path.unlink(missing_ok=True)
+                raise
         return len(members)
 
 
 def _analyze_zip_payload(payload: dict[str, Any], source_kind: str) -> dict[str, Any]:
-    lang = payload.get("lang")
-    if isinstance(lang, str) and lang.strip():
-        set_runtime_language(lang.strip())
     filename = _clean_filename(payload.get("filename"), source_kind)
     zip_bytes = _decode_zip_bytes(payload.get("zip_base64"))
     if not zip_bytes:
@@ -158,51 +267,64 @@ def _analyze_zip_payload(payload: dict[str, Any], source_kind: str) -> dict[str,
         }
 
 
+def _normalize_language_code(raw_lang: str) -> str:
+    base = raw_lang.strip().replace("_", "-").split("-", 1)[0].lower()
+    return base if base in TranslationSystem.SUPPORTED_LANGUAGES else raw_lang.strip().lower()
+
+
 def analyze_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Analyze browser-submitted Python code and return API-ready JSON."""
     lang = payload.get("lang")
-    if isinstance(lang, str) and lang.strip():
-        set_runtime_language(lang.strip())
-    source_kind = payload.get("source_kind", "snippet")
-    if source_kind == "zip":
-        return _analyze_zip_payload(payload, source_kind)
+    with _ANALYZE_LANG_LOCK:
+        translator = get_translator()
+        previous_lang = translator.get_language() if translator is not None else None
+        try:
+            if isinstance(lang, str) and lang.strip():
+                set_runtime_language(_normalize_language_code(lang))
 
-    code = payload.get("code")
-    if not isinstance(code, str) or not code.strip():
-        raise ValueError("Python-Code fehlt.")
+            source_kind = payload.get("source_kind", "snippet")
+            if source_kind == "zip":
+                return _analyze_zip_payload(payload, source_kind)
 
-    if source_kind not in {"snippet", "file"}:
-        raise ValueError("source_kind muss 'snippet', 'file' oder 'zip' sein.")
+            code = payload.get("code")
+            if not isinstance(code, str) or not code.strip():
+                raise ValueError("Python-Code fehlt.")
 
-    filename = _clean_filename(payload.get("filename"), source_kind)
-    result = analyze_source(code, source_name=filename)
-    report = build_json_report(source_kind, result, source_name=filename)
-    return {
-        "ok": True,
-        "has_findings": _file_has_findings(result),
-        "text_report": generate_report(result),
-        "report": report,
-    }
+            if source_kind not in {"snippet", "file"}:
+                raise ValueError("source_kind muss 'snippet', 'file' oder 'zip' sein.")
+
+            filename = _clean_filename(payload.get("filename"), source_kind)
+            result = analyze_source(code, source_name=filename)
+            report = build_json_report(source_kind, result, source_name=filename)
+            return {
+                "ok": True,
+                "has_findings": _file_has_findings(result),
+                "text_report": generate_report(result),
+                "report": report,
+            }
+        finally:
+            if previous_lang is not None:
+                set_runtime_language(previous_lang)
 
 
 def _resolve_under(root: Path, relative_path: str) -> Path | None:
-    resolved_root = root.resolve()
+    if not relative_path or any(ord(ch) < 32 for ch in relative_path) or ":" in relative_path:
+        return None
     normalized_path = relative_path.replace("\\", "/").strip()
     if not normalized_path:
         return None
     relative = PurePosixPath(normalized_path)
     if relative.is_absolute():
         return None
-    if any(part in {"", ".", ".."} for part in relative.parts):
+    if any(part in {"", ".", ".."} or part.startswith(".") for part in relative.parts):
         return None
-    target = root.joinpath(*relative.parts).resolve()
     try:
+        resolved_root = root.resolve()
+        target = root.joinpath(*relative.parts).resolve()
         target.relative_to(resolved_root)
-    except ValueError:
-        return None
-    if target == resolved_root:
-        return None
-    if not target.is_file():
+        if target == resolved_root or not target.is_file():
+            return None
+    except (OSError, ValueError):
         return None
     return target
 
@@ -292,7 +414,7 @@ def get_runtime_info(server: Any) -> dict[str, Any]:
 
 def get_web_translations(language: str) -> dict[str, Any]:
     """Liefert den flachen UI-Katalog aus der gemeinsamen P-006-Quelle."""
-    translator = TranslationSystem(language)
+    translator = TranslationSystem(_normalize_language_code(language))
     selected = translator.get_language()
     return {
         "language": selected,
@@ -308,33 +430,47 @@ class MethodenAnalyserPwaHandler(BaseHTTPRequestHandler):
     server_version = "MethodenAnalyserPWA/0.3"
 
     def do_GET(self) -> None:
-        path = urlparse(self.path).path
+        self._handle_get_or_head(send_body=True)
+
+    def do_HEAD(self) -> None:
+        self._handle_get_or_head(send_body=False)
+
+    def _handle_get_or_head(self, *, send_body: bool) -> None:
+        parsed_url = urlparse(self.path)
+        path = parsed_url.path
         if path == "/api/health":
-            self._send_json({"ok": True, "service": "methodenanalyser-webapp"})
+            self._send_json({"ok": True, "service": "methodenanalyser-webapp"}, send_body=send_body)
             return
         if path == "/api/runtime":
-            self._send_json({"ok": True, "runtime": get_runtime_info(self.server)})
+            self._send_json({"ok": True, "runtime": get_runtime_info(self.server)}, send_body=send_body)
             return
         if path == "/api/translations":
-            query_lang = urlparse(self.path).query.partition("lang=")[2].split("&", 1)[0]
+            lang_values = parse_qs(parsed_url.query).get("lang", [])
+            query_lang = next((item.strip() for item in lang_values if item.strip()), "")
             if query_lang:
                 language = query_lang
             else:
                 accept_lang = self.headers.get("Accept-Language", "")
                 language = detect_language_from_header(accept_lang) or detect_system_language("de")
-            self._send_json({"ok": True, **get_web_translations(language)})
+            self._send_json({"ok": True, **get_web_translations(language)}, send_body=send_body)
             return
         if path.startswith("/assets/"):
             asset_name = unquote(path.removeprefix("/assets/"))
             target = _resolve_under(ASSETS_ROOT, asset_name)
-            self._send_file_or_404(target)
+            self._send_file_or_404(target, send_body=send_body)
             return
 
         relative = "index.html" if path in {"", "/"} else unquote(path.lstrip("/"))
         target = _resolve_under(STATIC_ROOT, relative)
         if target is None:
-            target = _resolve_under(STATIC_ROOT.parent, relative)
-        self._send_file_or_404(target)
+            fallback_candidate = _resolve_under(STATIC_ROOT.parent, relative)
+            if (
+                fallback_candidate is not None
+                and not fallback_candidate.name.startswith(".")
+                and fallback_candidate.suffix.lower() in CONTENT_TYPES_BY_SUFFIX
+            ):
+                target = fallback_candidate
+        self._send_file_or_404(target, send_body=send_body)
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
@@ -377,7 +513,7 @@ class MethodenAnalyserPwaHandler(BaseHTTPRequestHandler):
         except SyntaxError as exc:
             self._send_json({"ok": False, "error": f"Python-Syntaxfehler: {exc}"}, status=422)
             return
-        except zipfile.BadZipFile:
+        except (zipfile.BadZipFile, zipfile.LargeZipFile):
             self._send_json({"ok": False, "error": "ZIP-Archiv ist beschädigt oder ungültig."}, status=400)
             return
         except (ValueError, TypeError) as exc:
@@ -389,16 +525,20 @@ class MethodenAnalyserPwaHandler(BaseHTTPRequestHandler):
 
         self._send_json(response)
 
-    def _send_file_or_404(self, target: Path | None) -> None:
+    def _send_file_or_404(self, target: Path | None, *, send_body: bool = True) -> None:
         if target is None:
-            self._send_json({"ok": False, "error": "Datei nicht gefunden."}, status=404)
+            self._send_json({"ok": False, "error": "Datei nicht gefunden."}, status=404, send_body=send_body)
             return
 
         content_type = _content_type_for_path(target)
         try:
             body = target.read_bytes()
         except OSError as exc:
-            self._send_json({"ok": False, "error": f"Datei kann nicht gelesen werden: {exc}"}, status=500)
+            self._send_json(
+                {"ok": False, "error": f"Datei kann nicht gelesen werden: {exc}"},
+                status=500,
+                send_body=send_body,
+            )
             return
 
         self.send_response(200)
@@ -412,8 +552,12 @@ class MethodenAnalyserPwaHandler(BaseHTTPRequestHandler):
             )
         if target.name == "service-worker.js":
             self.send_header("Cache-Control", "no-cache")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            if send_body:
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def _drain_request_body(self, length: int, limit: int = 4 * MAX_REQUEST_SIZE) -> None:
         """Liest einen abgelehnten Request-Body blockweise weg und verwirft ihn.
@@ -428,14 +572,18 @@ class MethodenAnalyserPwaHandler(BaseHTTPRequestHandler):
                 break
             remaining -= len(chunk)
 
-    def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
+    def _send_json(self, payload: dict[str, Any], status: int = 200, *, send_body: bool = True) -> None:
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            if send_body:
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
 
 def build_arg_parser() -> argparse.ArgumentParser:

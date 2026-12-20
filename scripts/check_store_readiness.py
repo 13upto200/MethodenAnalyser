@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import struct
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Sequence
@@ -47,7 +48,21 @@ REQUIRED_TILE_ICONS = {
     "icon_150x150.png": (150, 150),
     "icon_310x150.png": (310, 150),
     "icon_310x310.png": (310, 310),
+    "StoreLogo.png": (50, 50),
 }
+
+
+def _png_dimensions(data: bytes) -> tuple[int, int] | None:
+    if len(data) < 24 or not data.startswith(PNG_SIGNATURE) or data[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    if width <= 0 or height <= 0:
+        return None
+    return width, height
+
+
+def _store_version_matches_project(store_ver: str, project_ver: str) -> bool:
+    return store_ver == project_ver or store_ver.startswith(f"{project_ver}.")
 
 
 def _read_nonempty(path: Path) -> str | None:
@@ -81,7 +96,10 @@ def _project_version(project_root: Path) -> str | None:
     # Fallback to MethodenAnalyser3.py
     main_py = project_root / "MethodenAnalyser3.py"
     if main_py.is_file():
-        content = main_py.read_text(encoding="utf-8")
+        try:
+            content = main_py.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return None
         match = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', content)
         if match:
             return match.group(1)
@@ -127,7 +145,7 @@ def _check_repository(project_root: Path) -> list[str]:
         store_ver = str(config.get("version", ""))
         if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", store_ver):
             findings.append("[repository] store_package.json version must have 4 numeric parts")
-        elif project_ver is not None and not store_ver.startswith(project_ver):
+        elif project_ver is not None and not _store_version_matches_project(store_ver, project_ver):
             findings.append(
                 f"[repository] store version {store_ver!r} does not match project version {project_ver!r}"
             )
@@ -178,7 +196,13 @@ def _check_repository(project_root: Path) -> list[str]:
             root_el = tree.getroot()
             ns = {"m": "http://schemas.microsoft.com/appx/manifest/foundation/windows10"}
             res_list = root_el.findall(".//m:Resources/m:Resource", ns)
-            manifest_langs = {r.attrib.get("{http://schemas.microsoft.com/appx/manifest/foundation/windows10}Language", r.attrib.get("Language", "")).lower() for r in res_list}
+            manifest_langs = {
+                r.attrib.get(
+                    "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}Language",
+                    r.attrib.get("Language", ""),
+                ).lower()
+                for r in res_list
+            }
             expected_manifest_langs = {"de-de", "en-us", "es-es", "zh-cn", "ja-jp", "ru-ru"}
             if not expected_manifest_langs.issubset(manifest_langs):
                 findings.append(
@@ -187,20 +211,25 @@ def _check_repository(project_root: Path) -> list[str]:
         except (OSError, ET.ParseError) as exc:
             findings.append(f"[repository] AppxManifest.xml parse error: {exc}")
 
-    # Check tile icons in store_package/MethodenAnalyser/icons/
+    # Check tile icons and exact pixel dimensions in store_package/MethodenAnalyser/icons/
     icons_dir = project_root / "store_package" / "MethodenAnalyser" / "icons"
     if not icons_dir.is_dir():
         findings.append("[repository] store_package/MethodenAnalyser/icons directory is missing")
     else:
-        for icon_name in REQUIRED_TILE_ICONS:
+        for icon_name, expected_size in REQUIRED_TILE_ICONS.items():
             icon_file = icons_dir / icon_name
             if not icon_file.is_file() or icon_file.stat().st_size < 100:
                 findings.append(f"[repository] missing or invalid tile icon: {icon_name}")
             else:
                 try:
                     data = icon_file.read_bytes()
-                    if not data.startswith(PNG_SIGNATURE):
+                    dims = _png_dimensions(data)
+                    if dims is None:
                         findings.append(f"[repository] tile icon {icon_name} is not a valid PNG")
+                    elif dims != expected_size:
+                        findings.append(
+                            f"[repository] tile icon {icon_name} has size {dims}, expected {expected_size}"
+                        )
                 except OSError:
                     findings.append(f"[repository] tile icon {icon_name} cannot be read")
 
@@ -212,6 +241,16 @@ def _check_repository(project_root: Path) -> list[str]:
         for fname in ("store_settings.json", "BUILD.md", "WACK_PROTOCOL.md", "StoreLogo.png"):
             if not (staging_dir / fname).is_file():
                 findings.append(f"[repository] releases/windowsstore lacks {fname}")
+        staging_logo = staging_dir / "StoreLogo.png"
+        if staging_logo.is_file():
+            try:
+                logo_dims = _png_dimensions(staging_logo.read_bytes())
+                if logo_dims != (50, 50):
+                    findings.append(
+                        f"[repository] releases/windowsstore/StoreLogo.png has size {logo_dims}, expected (50, 50)"
+                    )
+            except OSError:
+                findings.append("[repository] releases/windowsstore/StoreLogo.png cannot be read")
         for code in ("de", "en", "es", "zh", "ja", "ru"):
             listing_file = staging_dir / f"store_listing_{code}.md"
             if not listing_file.is_file() or listing_file.stat().st_size < 100:
@@ -231,7 +270,7 @@ def _check_repository(project_root: Path) -> list[str]:
         if sdir.is_dir():
             for path in sdir.glob("*.png"):
                 try:
-                    if path.is_file() and path.read_bytes().startswith(PNG_SIGNATURE):
+                    if path.is_file() and _png_dimensions(path.read_bytes()) is not None:
                         screenshots.append(path)
                 except OSError:
                     continue
