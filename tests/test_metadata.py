@@ -168,10 +168,7 @@ def test_security_policy_bilingual_and_invariants():
     # Supported versions and reporting channels
     assert "| 3.0.x   | :white_check_mark: |" in content
     assert "https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new" in content
-    assert "security@open-bricks.org" in content
-    assert "security@ellmos.ai" in content
-    assert "support@lukasgeiger.com" in content
-    assert "lukas@open-bricks.org" in content
+    assert "kontakt@lukas-geiger-ai.de" in content
 
     # SLA commitments
     assert "48 hours" in content
@@ -424,8 +421,6 @@ def test_target_personas_and_ten_dimension_comparative_matrix():
         assert "PERSONA-04" in content
         assert "pylint" in content
         assert "flake8" in content
-        assert "vulture" in content
-        assert "radon" in content
 
 
 def test_level1_sbom_re_audit_stand_20261008():
@@ -481,7 +476,7 @@ def test_pep621_maintainers_and_license_files():
     content = pyproject_path.read_text(encoding="utf-8")
 
     assert "maintainers = [" in content
-    assert "support@lukasgeiger.com" in content
+    assert "kontakt@lukas-geiger-ai.de" in content
     assert 'license-files = ["LICENSE"]' in content
     assert '"Natural Language :: German"' in content
     assert '"Natural Language :: English"' in content

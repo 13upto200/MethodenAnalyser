@@ -1,5 +1,9 @@
 # Security Policy / Sicherheitsrichtlinie
 
+> **Response times:** This is a small open-source project. All response times named in this repository are goals, not commitments.
+>
+> **Antwortzeiten:** Dies ist ein kleines Open-Source-Projekt. Alle in diesem Repository genannten Antwortzeiten sind Ziele, keine Zusagen.
+
 [English](#english) | [Deutsch](#deutsch)
 
 ---
@@ -42,10 +46,7 @@
 If you discover a security issue or vulnerability, please **do not open a public GitHub issue**. Instead, report it responsibly via:
 
 - **GitHub Private Vulnerability Reporting**: [Report Advisory](https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new)
-- **Security Contact**: [security@open-bricks.org](mailto:security@open-bricks.org)
-- **Ecosystem Security**: [security@ellmos.ai](mailto:security@ellmos.ai)
-- **Maintainer Support**: [support@lukasgeiger.com](mailto:support@lukasgeiger.com)
-- **Direct Contact**: [lukas@open-bricks.org](mailto:lukas@open-bricks.org)
+- **Security Contact**: [kontakt@lukas-geiger-ai.de](mailto:kontakt@lukas-geiger-ai.de)
 
 Please provide:
 - A description of the issue and potential impact
@@ -97,10 +98,7 @@ Please provide:
 Wenn Sie eine Sicherheitslücke entdecken, öffnen Sie bitte **kein öffentliches Issue**. Nutzen Sie stattdessen die vertraulichen Meldewege:
 
 - **GitHub Private Vulnerability Reporting**: [Sicherheitsbericht einreichen](https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new)
-- **Sicherheitskontakt**: [security@open-bricks.org](mailto:security@open-bricks.org)
-- **Ökosystem-Sicherheit**: [security@ellmos.ai](mailto:security@ellmos.ai)
-- **Maintainer**: [support@lukasgeiger.com](mailto:support@lukasgeiger.com)
-- **Direktkontakt**: [lukas@open-bricks.org](mailto:lukas@open-bricks.org)
+- **Sicherheitskontakt**: [kontakt@lukas-geiger-ai.de](mailto:kontakt@lukas-geiger-ai.de)
 
 Bitte fügen Sie eine Beschreibung, Reproduktionsschritte, betroffene Versionen und potenzielle Auswirkungen bei.
 

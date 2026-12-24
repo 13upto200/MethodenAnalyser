@@ -59,7 +59,7 @@ All analysis runs locally. The tool does not include telemetry, cloud sync, exte
 - `EXPORTFORMAT.md`: `methodenanalyser-report-v1.json` schema.
 - `WEBAPP.md`: local browser helper details and LAN test mode specifications.
 - `BUILD.md`: bounded pytest/PyInstaller development and build contract.
-- `SECURITY.md`: bilingual security policy with 48h SLA and 5-day triage commitment.
+- `SECURITY.md`: bilingual security policy with 48h SLA and 5-day triage goal.
 - `THIRD_PARTY_LICENSES.txt`: Level 1 SBOM plain-text companion re-audited Stand 2026-10-08 (zero runtime dependencies, RunAsInvoker certified).
 - `THIRD_PARTY_LICENSES.md`: dependency declarations & Invariants Verification Matrix Stand 2026-10-08.
 - `MARKETING-LOG.txt`: discoverability strategy, live traffic metrics and Pfad B audit log Stand 2026-10-08.

@@ -4,16 +4,11 @@
 
 <p align="center">
   <a href="https://github.com/dev-bricks/MethodenAnalyser/releases/tag/v3.0.2"><img src="https://img.shields.io/badge/Version-3.0.2-blue?style=for-the-badge" alt="Version 3.0.2"></a>
-  <a href="https://github.com/dev-bricks/MethodenAnalyser/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-Bestanden-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI-Status"></a>
-  <a href="#sec-13"><img src="https://img.shields.io/badge/Tests-300%2B%20Bestanden%20%7C%20100%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests 100% Grün"></a>
-  <a href="MARKETING-LOG.txt"><img src="https://img.shields.io/badge/Gepr%C3%BCft-2026--10--08-brightgreen?style=for-the-badge" alt="Geprüft 2026-10-08"></a>
   <a href="THIRD_PARTY_LICENSES.txt"><img src="https://img.shields.io/badge/Level%201%20SBOM-Plain%20Text-blue?style=for-the-badge" alt="Level 1 SBOM: Plain Text"></a>
   <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10-3.13">
   <img src="https://img.shields.io/badge/Plattform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=for-the-badge" alt="Plattformübergreifend">
   <img src="https://img.shields.io/badge/GUI-Tkinter%20%2B%20CLI%20%2B%20PWA-orange?style=for-the-badge" alt="GUI Desktop + CLI + PWA">
   <img src="https://img.shields.io/badge/Abh%C3%A4ngigkeiten-Null%20Laufzeit%20(stdlib)-brightgreen?style=for-the-badge" alt="Keine Laufzeit-Abhängigkeiten">
-  <img src="https://img.shields.io/badge/Datenschutz-100%25%20Local--First%20%7C%20Zero--Egress-blueviolet?style=for-the-badge" alt="100% Local-First / Zero-Egress">
-  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Sicherheit-48h%20SLA%20%7C%20RunAsInvoker-green?style=for-the-badge" alt="Sicherheits-SLA & Benutzerrechte"></a>
   <a href="#sec-17"><img src="https://img.shields.io/badge/Gesetzlich-%C2%A7%20521%20BGB-informational?style=for-the-badge" alt="Gesetzlich § 521 BGB"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/Code%20Style-Ruff-black?style=for-the-badge" alt="Code-Stil: Ruff"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-green?style=for-the-badge" alt="Lizenz: MIT"></a>
@@ -60,7 +55,7 @@
 
 ### Schnellnavigation
 
-1. [Kernnutzen & Funktionen](#sec-01) · 2. [Vier-Sichten-Architektur](#sec-02) · 3. [Zielgruppen & Auffindbarkeit](#sec-03) · 4. [Installation & Schnellstart](#sec-04) · 5. [Desktop-GUI & Arbeitsabläufe](#sec-05) · 6. [Headless-CLI & Automatisierung](#sec-06) · 7. [Reversibler Auto-Fix & Backup-Lebenszyklus](#sec-07) · 8. [Lokaler Web-Begleiter & PWA](#sec-08) · 9. [10-Dimensionen-Vergleichsmatrix](#sec-09) · 10. [Duale Mermaid-Diagramme](#sec-10) · 11. [Governance & 10 Laufzeit-Invarianten](#sec-11) · 12. [Exit-Codes & JSON-Schemaspezifikation](#sec-12) · 13. [Tests, Verifikation & CI-Härtung](#sec-13) · 14. [Level 1 SBOM & Drittanbieter-Lizenzen](#sec-14) · 15. [Geschwister-Ökosystem & Partner-Matrix](#sec-15) · 16. [Sicherheitsrichtlinie & Zero-Egress](#sec-16) · 17. [Gesetzlicher Hinweis (§ 521 BGB)](#sec-17) · 18. [Lizenz & Open-Source-Dach](#sec-18)
+1. [Kernnutzen & Funktionen](#sec-01) · 2. [Vier-Sichten-Architektur](#sec-02) · 3. [Zielgruppen & Auffindbarkeit](#sec-03) · 4. [Installation & Schnellstart](#sec-04) · 5. [Desktop-GUI & Arbeitsabläufe](#sec-05) · 6. [Headless-CLI & Automatisierung](#sec-06) · 7. [Reversibler Auto-Fix & Backup-Lebenszyklus](#sec-07) · 8. [Lokaler Web-Begleiter & PWA](#sec-08) · 9. [Eigenschaften im Überblick](#sec-09) · 10. [Duale Mermaid-Diagramme](#sec-10) · 11. [Governance & 10 Laufzeit-Invarianten](#sec-11) · 12. [Exit-Codes & JSON-Schemaspezifikation](#sec-12) · 13. [Tests, Verifikation & CI-Härtung](#sec-13) · 14. [Level 1 SBOM & Drittanbieter-Lizenzen](#sec-14) · 15. [Geschwister-Ökosystem & Partner-Matrix](#sec-15) · 16. [Sicherheitsrichtlinie & Zero-Egress](#sec-16) · 17. [Gesetzlicher Hinweis (§ 521 BGB)](#sec-17) · 18. [Lizenz & Open-Source-Dach](#sec-18)
 
 ---
 
@@ -151,7 +146,7 @@ MethodenAnalyser ist in einer modularen Vier-Sichten-Topologie strukturiert, in 
 |  * Multi-Host Lock- & Synchronisationsschutz [INV-SYNC-09]: Fail-Closed bei LOCK.*; ignoriert Sync-Konflikte      |
 |  * Level 1 SBOM Text-Begleiter: Drittanbieter-Inventar THIRD_PARTY_LICENSES.txt; 100 % permissiver Lizenz-Stack    |
 |  * Gesetzlicher Haftungsausschluss (§ 521 BGB): Haftungsbeschränkung auf Vorsatz & grobe Fahrlässigkeit           |
-|  * Sicherheits- & Triage-SLA [INV-SLA-10]: Verbindliche 48h-Erstreaktions- & 5-Werktage-Triage-Zusage             |
+|  * Sicherheits- & Triage-SLA [INV-SLA-10]: Angestrebte 48h-Erstreaktions- & 5-Werktage-Triage-Zielfrist           |
 +====================================================================================================================+
 ```
 
@@ -189,13 +184,6 @@ MethodenAnalyser ist in einer modularen Vier-Sichten-Topologie strukturiert, in 
   - *Kontext:* Lernende und Lehrende, die Python-Syntax und methodische Modularität verstehen wollen.
   - *Problem:* Komplexe Tools wie flake8 oder pylint verlangen aufwendige Konfigurationen (`.flake8`, `pylintrc`).
   - *Lösung:* Sofort startbare Desktop-GUI mit Tastenkürzeln, grafischer Methodenhierarchie, Duplikatanzeige und 6 Sprachen.
-
-### Relevante Suchanfragen
-
-| Sprache | Gezielte Suchbegriffe |
-|---|---|
-| **Deutsch (DE)** | `statischer python code analyser mit gui` · `python ungenutzte imports finden ast` · `python toter code finder offline` · `code duplikate finden python difflib` · `python quellcode qualitaetspruefung ohne dependencies` · `tkinter python methoden analysieren` · `python ast analyse tool lokal` · `reversibler python import autofix` |
-| **Englisch (EN)** | `python static code analyzer tkinter gui` · `unused imports detector python ast` · `local python code quality checker no dependencies` · `python dead code finder gui windows` · `ast-based python code analyzer portable` · `python import tracker unused definitions finder` · `code similarity detector python local` · `zero dependency python code analyzer` |
 
 ---
 
@@ -342,20 +330,20 @@ Oder Doppelklick auf `START_WEBAPP.bat`. Der Server lauscht standardmäßig unte
 <a id="9-10-dimension-comparative-matrix-vs-existing-linters"></a>
 <a id="9-comparative-matrix"></a>
 <a id="comparative-matrix"></a>
-## 9. 10-Dimensionen-Vergleichsmatrix vs. bestehende Linters
+## 9. Eigenschaften im Überblick
 
-| Technische Dimension / Invariante | MethodenAnalyser (`dev-bricks`) | pylint | flake8 | vulture | radon |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **1. Ungenutzte Imports** | **Ja (Scope- & PEP 695 bewusst)** | Ja | Teilweise (F401) | Ja | Nein |
-| **2. Ungenutzte Definitionen** | **Ja (Methoden, Klassen, async)** | Teilweise | Nein | Ja | Nein |
-| **3. Code-Ähnlichkeits-Erkennung** | **Ja (`difflib.SequenceMatcher`)** | Nein | Nein | Nein | Nein |
-| **4. Framework- & Callback-Erkennung** | **Ja (Tkinter, PyQt, Flask etc.)** | Teilweise | Nein | Teilweise | Nein |
-| **5. Interaktive Desktop-GUI (Tkinter)** | **Ja (Native GUI + A11y)** | Nein | Nein | Nein | Nein |
-| **6. Reversibler Auto-Fix mit `.bak`** | **Ja (Atomar & Syntax-geprüft)** | Nein | Nein | Nein | Nein |
-| **7. Keine Laufzeit-Abhängigkeiten** | **Ja (100 % Standardbibliothek)** | Nein (Viele Deps) | Nein (Viele Deps) | Nein | Nein |
-| **8. 100% Offline / Zero-Egress** | **Ja (`INV-LOCAL-01`)** | Ja | Ja | Ja | Ja |
-| **9. Native Mehrsprachigkeit (6 Sprachen)** | **Ja (`de`, `en`, `es`, `zh`, `ja`, `ru`)** | Nein | Nein | Nein | Nein |
-| **10. RunAsInvoker Benutzerrechte** | **Ja (`INV-SECURITY-02`)** | Ja | Ja | Ja | Ja |
+| Technische Dimension / Invariante | MethodenAnalyser (`dev-bricks`) |
+|---|:---:|
+| **1. Ungenutzte Imports** | **Ja (Scope- & PEP 695 bewusst)** |
+| **2. Ungenutzte Definitionen** | **Ja (Methoden, Klassen, async)** |
+| **3. Code-Ähnlichkeits-Erkennung** | **Ja (`difflib.SequenceMatcher`)** |
+| **4. Framework- & Callback-Erkennung** | **Ja (Tkinter, PyQt, Flask etc.)** |
+| **5. Interaktive Desktop-GUI (Tkinter)** | **Ja (Native GUI + A11y)** |
+| **6. Reversibler Auto-Fix mit `.bak`** | **Ja (Atomar & Syntax-geprüft)** |
+| **7. Keine Laufzeit-Abhängigkeiten** | **Ja (100 % Standardbibliothek)** |
+| **8. 100% Offline / Zero-Egress** | **Ja (`INV-LOCAL-01`)** |
+| **9. Native Mehrsprachigkeit (6 Sprachen)** | **Ja (`de`, `en`, `es`, `zh`, `ja`, `ru`)** |
+| **10. RunAsInvoker Benutzerrechte** | **Ja (`INV-SECURITY-02`)** |
 
 ---
 
@@ -460,7 +448,7 @@ MethodenAnalyser garantiert 10 verbindliche Architektur-, Laufzeit- und Sicherhe
 | **INV-AUTOFIX-07** | Reversibler Auto-Fix mit Backup | Auto-Fix verlangt Bestätigung, prüft Quelltext vor Ersetzung erneut, legt `.bak`-Sicherungen an und spült temporäre Schreibvorgänge atomar. |
 | **INV-PLATFORM-08** | Plattformübergreifende Parität | 100 % Python-Standardbibliothek; verifiziert auf Windows Server 2025, Ubuntu Linux und macOS 26. |
 | **INV-SYNC-09** | Multi-Host Lock- & Cloud-Sync-Schutz | Fail-Closed bei aktiven Locks (`LOCK.*`); ignoriert Cloud-Sync-Konfliktdateien (`*-conflict-*`). |
-| **INV-SLA-10** | 48h-Sicherheits-SLA & 5-Tage-Triage | Verbindliche Reaktionszusage: 48 Stunden Erstreaktion und 5 Werktage Triage bei Sicherheitsmeldungen. |
+| **INV-SLA-10** | 48h-Sicherheits-SLA & 5-Tage-Triage | Angestrebte Reaktionsfrist: 48 Stunden Erstreaktion und 5 Werktage Triage bei Sicherheitsmeldungen. |
 
 ---
 
@@ -606,9 +594,7 @@ Datensouveränität und Sicherheit sind Kernanforderungen:
 - **Sicherheits-SLA [INV-SLA-10]:** Erstreaktion innerhalb von **48 Stunden**; Triage innerhalb von **5 Werktagen**.
 - **Meldekanäle:**
   - GitHub Advisory: [Private Sicherheitslücke melden](https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new)
-  - Sicherheits-E-Mail: [security@open-bricks.org](mailto:security@open-bricks.org)
-  - Ökosystem-Sicherheit: [security@ellmos.ai](mailto:security@ellmos.ai)
-  - Maintainer: [support@lukasgeiger.com](mailto:support@lukasgeiger.com)
+  - Sicherheits-E-Mail: [kontakt@lukas-geiger-ai.de](mailto:kontakt@lukas-geiger-ai.de)
 
 Siehe [SECURITY.md](SECURITY.md) für die vollständige Richtlinie.
 

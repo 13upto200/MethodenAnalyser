@@ -8,7 +8,7 @@ Bei Fragen, Fehlermeldungen oder Funktionswünschen stehen folgende Support-Kan�
 
 - **GitHub Issues** (bevorzugt): <https://github.com/dev-bricks/MethodenAnalyser/issues>
 - **Dokumentation & Quellcode**: <https://github.com/dev-bricks/MethodenAnalyser#readme>
-- **E-Mail-Support**: `support@lukasgeiger.com`
+- **E-Mail-Support**: `kontakt@lukas-geiger-ai.de`
 - **Sicherheitsmeldungen**: Sicherheitsrelevante Schwachstellen bitte vertraulich über [SECURITY.md](SECURITY.md) oder via GitHub Security Advisories melden.
 
 ### Hilfreiche Angaben bei Fehlerberichten
@@ -28,7 +28,7 @@ For questions, bug reports, or feature requests, please use our official support
 
 - **GitHub Issues** (preferred): <https://github.com/dev-bricks/MethodenAnalyser/issues>
 - **Documentation & Source Code**: <https://github.com/dev-bricks/MethodenAnalyser#readme>
-- **Email Support**: `support@lukasgeiger.com`
+- **Email Support**: `kontakt@lukas-geiger-ai.de`
 - **Security Vulnerabilities**: Please report security issues confidentially according to [SECURITY.md](SECURITY.md).
 
 ### Useful Information for Bug Reports

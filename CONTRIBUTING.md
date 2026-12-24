@@ -22,7 +22,7 @@ Alle Beiträge müssen die folgenden 10 architektonischen und sicherheitsbezogen
 7. **INV-AUTOFIX-07 (Reversibler Auto-Fix mit Backup):** Auto-Fix erfordert Bestätigung, prüft Quelltext vor Ersetzung erneut und legt atomare `.bak`-Sicherungen an.
 8. **INV-PLATFORM-08 (Plattformübergreifende Standardbibliothek-Parität):** 100% Standardbibliothek; verifiziert auf Windows, Ubuntu Linux und macOS.
 9. **INV-SYNC-09 (Multi-Host Lock- & Cloud-Sync-Schutz):** Fail-closed bei aktiven Locks (`LOCK.*`); Ignorieren von Cloud-Sync-Konfliktdateien.
-10. **INV-SLA-10 (48h-Sicherheits-SLA & 5-Werktage-Triage):** Verbindliche Melde- und Triage-Zusage gemäß [SECURITY.md](SECURITY.md).
+10. **INV-SLA-10 (48h-Sicherheits-SLA & 5-Werktage-Triage):** Angestrebte Melde- und Triage-Zielfrist gemäß [SECURITY.md](SECURITY.md).
 
 ### 2. Lokaler Entwicklungsworkflow (Plan D)
 
@@ -75,7 +75,7 @@ All pull requests and contributions must strictly adhere to the 10 runtime invar
 7. **INV-AUTOFIX-07 (Reversible Auto-Fix with Atomic Backup):** Auto-fix requires confirmation, rechecks current AST usage, and creates byte-exact `.bak` backups before atomic replacement.
 8. **INV-PLATFORM-08 (Cross-Platform Standard Library Parity):** 100% standard library core verified on Windows, Linux, and macOS.
 9. **INV-SYNC-09 (Multi-Host Lock & Cloud-Sync Safety):** Fails closed upon encountering active lock files (`LOCK.*`); ignores sync conflict artifacts.
-10. **INV-SLA-10 (48h Security Response SLA & 5-Day Triage):** Committed security response and triage SLA documented in [SECURITY.md](SECURITY.md).
+10. **INV-SLA-10 (48h Security Response SLA & 5-Day Triage):** Targeted security response and triage SLA documented in [SECURITY.md](SECURITY.md).
 
 ### 2. Local Development Workflow (Plan D)
 
