@@ -4,16 +4,11 @@
 
 <p align="center">
   <a href="https://github.com/dev-bricks/MethodenAnalyser/releases/tag/v3.0.2"><img src="https://img.shields.io/badge/Version-3.0.2-blue?style=for-the-badge" alt="Version 3.0.2"></a>
-  <a href="https://github.com/dev-bricks/MethodenAnalyser/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-Passing-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI Status"></a>
-  <a href="#sec-13"><img src="https://img.shields.io/badge/Tests-300%2B%20Passed%20%7C%20100%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests 100% Green"></a>
-  <a href="MARKETING-LOG.txt"><img src="https://img.shields.io/badge/Verified-2026--10--08-brightgreen?style=for-the-badge" alt="Verified 2026-10-08"></a>
   <a href="THIRD_PARTY_LICENSES.txt"><img src="https://img.shields.io/badge/Level%201%20SBOM-Plain%20Text-blue?style=for-the-badge" alt="Level 1 SBOM: Plain Text"></a>
   <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10-3.13">
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=for-the-badge" alt="Cross-Platform">
   <img src="https://img.shields.io/badge/GUI-Tkinter%20%2B%20CLI%20%2B%20PWA-orange?style=for-the-badge" alt="GUI Desktop + CLI + PWA">
   <img src="https://img.shields.io/badge/Deps-Zero%20Runtime%20(stdlib)-brightgreen?style=for-the-badge" alt="Zero Dependencies">
-  <img src="https://img.shields.io/badge/Privacy-100%25%20Local--First%20%7C%20Zero--Egress-blueviolet?style=for-the-badge" alt="100% Local-First / Zero-Egress">
-  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-48h%20SLA%20%7C%20RunAsInvoker-green?style=for-the-badge" alt="Security SLA & Non-Elevation"></a>
   <a href="#sec-17"><img src="https://img.shields.io/badge/Statutory-%C2%A7%20521%20BGB-informational?style=for-the-badge" alt="Statutory § 521 BGB"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/Code%20Style-Ruff-black?style=for-the-badge" alt="Code Style: Ruff"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
@@ -151,7 +146,7 @@ MethodenAnalyser follows a clear, multi-layered architectural topology where eve
 |  * Multi-Host Lock & Sync Defense [INV-SYNC-09]: Rejects LOCK.* files (Fail-Closed); ignores cloud sync conflicts |
 |  * Level 1 SBOM Text Companion: Plain-text inventory THIRD_PARTY_LICENSES.txt; 100% zero-copyleft permissive stack |
 |  * Statutory Disclaimer (§ 521 BGB): Gratuitous open-source donation liability limited to intent & gross negligence|
-|  * Security & Vulnerability SLA [INV-SLA-10]: Committed 48h initial response SLA & 5-day triage (security@...)    |
+|  * Security & Vulnerability SLA [INV-SLA-10]: Targeted 48h initial response SLA & 5-day triage (security@...)    |
 +====================================================================================================================+
 ```
 
@@ -189,13 +184,6 @@ MethodenAnalyser follows a clear, multi-layered architectural topology where eve
   - *Context:* Instructors and learners exploring Python syntax, method structures, and code modularity.
   - *Pain Point:* Complex linters like flake8 or pylint require extensive configuration files (`.flake8`, `pylintrc`) just to produce readable summaries.
   - *How MethodenAnalyser Solves It:* One-click portable GUI with accessible shortcuts, visual method hierarchy views, duplicate block highlight, and 6-language localization.
-
-### High-Intent Search Queries
-
-| Language | High-Intent Search Queries |
-|---|---|
-| **English (EN)** | `python static code analyzer tkinter gui` · `unused imports detector python ast` · `local python code quality checker no dependencies` · `python dead code finder gui windows` · `ast-based python code analyzer portable` · `python import tracker unused definitions finder` · `code similarity detector python local` · `zero dependency python code analyzer` |
-| **German (DE)** | `statischer python code analyser mit gui` · `python ungenutzte imports finden ast` · `python toter code finder offline` · `code duplikate finden python difflib` · `python quellcode qualitaetspruefung ohne dependencies` · `tkinter python methoden analysieren` · `python ast analyse tool lokal` · `reversibler python import autofix` |
 
 ---
 
@@ -345,20 +333,20 @@ Or double-click `START_WEBAPP.bat` on Windows. The server runs at `http://127.0.
 <a id="9-vergleichsmatrix"></a>
 <a id="vergleichsmatrix"></a>
 <a id="vergleich-mit-bestehenden-werkzeugen"></a>
-## 9. 10-Dimension Comparative Matrix vs. Existing Linters
+## 9. At a glance
 
-| Technical Dimension / Invariant | MethodenAnalyser (`dev-bricks`) | pylint | flake8 | vulture | radon |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **1. Unused Import Tracking** | **Yes (PEP 695 & Scope aware)** | Yes | Partial (F401) | Yes | No |
-| **2. Unused Definition & Dead Code** | **Yes (Methods, classes, async)** | Partial | No | Yes | No |
-| **3. Code Similarity Detection** | **Yes (`difflib.SequenceMatcher`)** | No | No | No | No |
-| **4. Framework & Callback Awareness** | **Yes (Tkinter, PyQt, Flask, etc.)** | Partial | No | Partial | No |
-| **5. Interactive Desktop GUI (Tkinter)** | **Yes (Native desktop + A11y)** | No | No | No | No |
-| **6. Reversible Auto-Fix with `.bak`** | **Yes (Atomic & syntax-checked)** | No | No | No | No |
-| **7. Zero Runtime Dependencies (stdlib)** | **Yes (100% Python Standard Library)** | No (Many deps) | No (Many deps) | No | No |
-| **8. 100% Offline / Zero-Egress** | **Yes (`INV-LOCAL-01`)** | Yes | Yes | Yes | Yes |
-| **9. Native Multi-Language UI (6 langs)** | **Yes (`de`, `en`, `es`, `zh`, `ja`, `ru`)** | No | No | No | No |
-| **10. RunAsInvoker Non-Elevation Guarantee** | **Yes (`INV-SECURITY-02`)** | Yes | Yes | Yes | Yes |
+| Technical Dimension / Invariant | MethodenAnalyser (`dev-bricks`) |
+|---|:---:|
+| **1. Unused Import Tracking** | **Yes (PEP 695 & Scope aware)** |
+| **2. Unused Definition & Dead Code** | **Yes (Methods, classes, async)** |
+| **3. Code Similarity Detection** | **Yes (`difflib.SequenceMatcher`)** |
+| **4. Framework & Callback Awareness** | **Yes (Tkinter, PyQt, Flask, etc.)** |
+| **5. Interactive Desktop GUI (Tkinter)** | **Yes (Native desktop + A11y)** |
+| **6. Reversible Auto-Fix with `.bak`** | **Yes (Atomic & syntax-checked)** |
+| **7. Zero Runtime Dependencies (stdlib)** | **Yes (100% Python Standard Library)** |
+| **8. 100% Offline / Zero-Egress** | **Yes (`INV-LOCAL-01`)** |
+| **9. Native Multi-Language UI (6 langs)** | **Yes (`de`, `en`, `es`, `zh`, `ja`, `ru`)** |
+| **10. RunAsInvoker Non-Elevation Guarantee** | **Yes (`INV-SECURITY-02`)** |
 
 ---
 
@@ -466,7 +454,7 @@ MethodenAnalyser enforces 10 strict architectural, runtime, and security invaria
 | **INV-AUTOFIX-07** | Reversible Auto-Fix with Backup | Auto-Fix requires explicit confirmation, rechecks current source usage and publishes a byte-exact backup without replacing existing copies (`.bak`, `.bak.1`, …), then atomically replaces the source from a flushed temporary file. Detected source changes abort the write; encoding (including a UTF-8 BOM), newline style and file mode are retained. |
 | **INV-PLATFORM-08** | Multi-Platform Parity | 100% standard library core verified across Windows Server 2025, Ubuntu Linux, and macOS 26. |
 | **INV-SYNC-09** | Cloud-Sync & Multi-Agent Lock Safety | Fails closed on lock detection (`LOCK.*`), ignores cloud sync conflict files (`*-conflict-*`), preventing concurrency races. |
-| **INV-SLA-10** | 48h Security SLA & 5-Day Triage | Strict vulnerability commitment: 48-hour initial response SLA and 5-business-day triage commitment with coordinated disclosure. |
+| **INV-SLA-10** | 48h Security SLA & 5-Day Triage | Vulnerability goal: 48-hour initial response SLA and 5-business-day triage goal with coordinated disclosure. |
 
 ---
 
@@ -616,12 +604,10 @@ Security and data sovereignty are foundational requirements:
 - **Local-First & Zero Network Egress [INV-LOCAL-01]:** 100% offline analysis. No analytics, tracking, or network calls.
 - **Unprivileged User Mode [INV-SECURITY-02]:** Runs strictly as `RunAsInvoker`. Never requires or requests administrative privileges.
 - **Inert Static Execution [INV-AST-03]:** Inspected code is strictly parsed into an AST; code is never executed or dynamically imported.
-- **Vulnerability Response Commitment [INV-SLA-10]:** Initial acknowledgement within **48 hours**; triage within **5 business days**.
+- **Vulnerability Response Goal [INV-SLA-10]:** Initial acknowledgement within **48 hours**; triage within **5 business days**.
 - **Reporting Channels:**
   - GitHub Advisory: [Report a private vulnerability](https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new)
-  - Security Email: [security@open-bricks.org](mailto:security@open-bricks.org)
-  - Ecosystem Security: [security@ellmos.ai](mailto:security@ellmos.ai)
-  - Maintainer: [support@lukasgeiger.com](mailto:support@lukasgeiger.com)
+  - Security Email: [kontakt@lukas-geiger-ai.de](mailto:kontakt@lukas-geiger-ai.de)
 
 See the full [SECURITY.md](SECURITY.md) for detailed policies in English and German.
 

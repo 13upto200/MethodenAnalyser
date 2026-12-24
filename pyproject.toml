@@ -10,10 +10,10 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
-    { name = "Lukas Geiger", email = "support@lukasgeiger.com" }
+    { name = "Lukas Geiger", email = "kontakt@lukas-geiger-ai.de" }
 ]
 maintainers = [
-    { name = "Lukas Geiger", email = "support@lukasgeiger.com" }
+    { name = "Lukas Geiger", email = "kontakt@lukas-geiger-ai.de" }
 ]
 license-files = ["LICENSE"]
 dependencies = []
@@ -72,7 +72,7 @@ Third-Party-Licenses = "https://github.com/dev-bricks/MethodenAnalyser/blob/mast
 "Third-Party-Licenses (Text)" = "https://github.com/dev-bricks/MethodenAnalyser/blob/master/THIRD_PARTY_LICENSES.txt"
 "LLM-Ready" = "https://github.com/dev-bricks/MethodenAnalyser/blob/master/llms.txt"
 Contributing = "https://github.com/dev-bricks/MethodenAnalyser/blob/master/CONTRIBUTING.md"
-Support = "mailto:support@lukasgeiger.com"
+Support = "mailto:kontakt@lukas-geiger-ai.de"
 
 [project.optional-dependencies]
 dev = [

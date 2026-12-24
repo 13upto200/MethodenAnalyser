@@ -63,7 +63,7 @@ See [LICENSE](LICENSE) for the full text.
 | **INV-AUTOFIX-07** | Reversible Auto-Fix with Atomic Backup | **VERIFIED** — Rechecks usage, writes atomic `.bak`, flushed temporary writes. |
 | **INV-PLATFORM-08** | Multi-Platform Parity | **VERIFIED** — 100% Python Standard Library verified on Windows, Linux, macOS 26. |
 | **INV-SYNC-09** | Multi-Host Lock & Sync Safety | **VERIFIED** — Fails closed on `LOCK.*`; ignores cloud sync conflicts (`*-conflict-*`). |
-| **INV-SLA-10** | 48h Security Response SLA & 5-Day Triage | **VERIFIED** — Vulnerability response commitment documented in [SECURITY.md](SECURITY.md). |
+| **INV-SLA-10** | 48h Security Response SLA & 5-Day Triage | **VERIFIED** — Vulnerability response goal documented in [SECURITY.md](SECURITY.md). |
 
 ---
 
@@ -79,6 +79,5 @@ This project is an open-source contribution provided free of charge ("unentgeltl
 
 **Coordinated Vulnerability Disclosure & Contacts:**
 - **GitHub Advisory:** [Report a private vulnerability](https://github.com/dev-bricks/MethodenAnalyser/security/advisories/new)
-- **Ecosystem Security:** `security@open-bricks.org` / `security@ellmos.ai`
-- **Maintainer:** `support@lukasgeiger.com` / `lukas@open-bricks.org`
-- **Response Commitment:** Initial acknowledgement within **48 hours**; triage within **5 business days**.
+- **Ecosystem Security:** `kontakt@lukas-geiger-ai.de`
+- **Response Goal:** Initial acknowledgement within **48 hours**; triage within **5 business days**.
