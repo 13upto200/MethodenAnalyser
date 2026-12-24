@@ -146,7 +146,7 @@ MethodenAnalyser follows a clear, multi-layered architectural topology where eve
 |  * Multi-Host Lock & Sync Defense [INV-SYNC-09]: Rejects LOCK.* files (Fail-Closed); ignores cloud sync conflicts |
 |  * Level 1 SBOM Text Companion: Plain-text inventory THIRD_PARTY_LICENSES.txt; 100% zero-copyleft permissive stack |
 |  * Statutory Disclaimer (§ 521 BGB): Gratuitous open-source donation liability limited to intent & gross negligence|
-|  * Security & Vulnerability SLA [INV-SLA-10]: Targeted 48h initial response SLA & 5-day triage (security@...)    |
+|  * Security & Vulnerability SLA [INV-SLA-10]: Targeted 48h initial response SLA & 5-day triage                    |
 +====================================================================================================================+
 ```
 

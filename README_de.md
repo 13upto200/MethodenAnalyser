@@ -146,7 +146,7 @@ MethodenAnalyser ist in einer modularen Vier-Sichten-Topologie strukturiert, in 
 |  * Multi-Host Lock- & Synchronisationsschutz [INV-SYNC-09]: Fail-Closed bei LOCK.*; ignoriert Sync-Konflikte      |
 |  * Level 1 SBOM Text-Begleiter: Drittanbieter-Inventar THIRD_PARTY_LICENSES.txt; 100 % permissiver Lizenz-Stack    |
 |  * Gesetzlicher Haftungsausschluss (§ 521 BGB): Haftungsbeschränkung auf Vorsatz & grobe Fahrlässigkeit           |
-|  * Sicherheits- & Triage-SLA [INV-SLA-10]: Angestrebte 48h-Erstreaktions- & 5-Werktage-Triage-Zielfrist             |
+|  * Sicherheits- & Triage-SLA [INV-SLA-10]: Angestrebte 48h-Erstreaktions- & 5-Werktage-Triage-Zielfrist           |
 +====================================================================================================================+
 ```
 
