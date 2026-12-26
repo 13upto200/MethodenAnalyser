@@ -1,7 +1,7 @@
-const CACHE_NAME = "methodenanalyser-webapp-v3";
+const CACHE_NAME = "methodenanalyser-webapp-v4";
 // Inhalts-Hash aller STATIC_ASSETS-Dateien inkl. Manifest und Icons (tests/sw_asset_hash.test.mjs prueft ihn):
 // aendert sich eine davon, CACHE_NAME erhoehen, sonst behalten installierte PWAs den alten Code.
-const ASSET_HASH = 'af4ec644be12'; // eslint-disable-line no-unused-vars
+const ASSET_HASH = '35f0d96b8d3a'; // eslint-disable-line no-unused-vars
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -31,8 +31,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") {
+    return;
+  }
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith("/api/")) {
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
     return;
   }
 
@@ -40,8 +43,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
           return response;
         })
         .catch(async () => {
@@ -58,8 +63,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => (
       cached || fetch(event.request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
     )),

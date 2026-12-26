@@ -89,6 +89,7 @@ const EMPTY_JSON = "{}";
 let sourceKind = "snippet";
 let currentFileName = "<snippet>";
 let currentZipBase64 = null;
+let draftCodeBuffer = "";
 let lastReport = null;
 let lastReportMetadata = null;
 let installPromptEvent = null;
@@ -131,6 +132,18 @@ function applyTranslations() {
   } else {
     renderSummary(lastReport.summary, lastReport);
     renderFindings(lastReport);
+    const hasFindings = reportHasFindings(lastReport);
+    if (lastReportMetadata?.origin === "imported") {
+      setState(
+        hasFindings ? t("web_state_report_loaded", "Report geladen") : t("web_state_clean", "Sauber"),
+        hasFindings ? "state-warning" : "state-ok",
+      );
+    } else {
+      setState(
+        hasFindings ? t("web_state_findings", "Findings") : t("web_state_clean", "Sauber"),
+        hasFindings ? "state-warning" : "state-ok",
+      );
+    }
   }
 }
 
@@ -169,6 +182,10 @@ function zipPlaceholderText() {
     archiveLabel,
     "# Das Archiv wird lokal an den Python-Prozess geschickt, dort temporär entpackt und mit der bestehenden Projektanalyse geprüft.",
   ].join("\n");
+}
+
+function isZipPlaceholderValue(value) {
+  return typeof value === "string" && value.startsWith("# ZIP-Analyse aktiv\n");
 }
 
 function setNotice(title, text, variant = "") {
@@ -318,7 +335,9 @@ async function copyPwaStatus() {
 function renderMobileGuide(info) {
   runtimeInfo = info;
   elements.mobileUrlList.replaceChildren();
-  elements.mobileGuideCommand.innerHTML = `Für WLAN-Tests: <code>${info.mobile_command}</code>`;
+  const commandCode = document.createElement("code");
+  commandCode.textContent = String(info.mobile_command || "");
+  elements.mobileGuideCommand.replaceChildren("Für WLAN-Tests: ", commandCode);
   elements.androidHint.textContent = info.mobile_notes.android;
   elements.iosHint.textContent = info.mobile_notes.ios;
 
@@ -379,15 +398,27 @@ function syncInputUi() {
 
   if (sourceKind === "snippet") {
     elements.sourceHint.textContent = t("web_source_hint_snippet", "Snippets direkt einfügen oder eine einzelne `.py`-Datei laden.");
+    if (isZipPlaceholderValue(elements.sourceCode.value)) {
+      elements.sourceCode.value = draftCodeBuffer;
+    }
   } else if (sourceKind === "file") {
     elements.sourceHint.textContent = t("web_source_hint_file", "Eine einzelne Python-Datei wird direkt im Browser gelesen und lokal analysiert.");
+    if (isZipPlaceholderValue(elements.sourceCode.value)) {
+      elements.sourceCode.value = draftCodeBuffer;
+    }
   } else {
     elements.sourceHint.textContent = t("web_source_hint_zip", "Kleine ZIP-Archive mit `.py`-Dateien werden lokal an den Python-Prozess gesendet, dort temporär entpackt und als Mini-Projekt analysiert.");
+    if (!isZipPlaceholderValue(elements.sourceCode.value)) {
+      draftCodeBuffer = elements.sourceCode.value;
+    }
     elements.sourceCode.value = zipPlaceholderText();
   }
 }
 
 function setMode(nextMode) {
+  if (sourceKind !== "zip" && !isZipPlaceholderValue(elements.sourceCode.value)) {
+    draftCodeBuffer = elements.sourceCode.value;
+  }
   sourceKind = nextMode;
   elements.snippetMode.classList.toggle("active", nextMode === "snippet");
   elements.fileMode.classList.toggle("active", nextMode === "file");
@@ -464,6 +495,34 @@ function reportHasFindings(report) {
   return collectFindings(report).length > 0;
 }
 
+function normalizeFindingMap(candidate) {
+  if (!isPlainObject(candidate)) {
+    return {};
+  }
+  const normalized = {};
+  for (const [fileKey, entries] of Object.entries(candidate)) {
+    if (Array.isArray(entries)) {
+      normalized[fileKey] = entries
+        .filter((item) => item !== null && item !== undefined)
+        .map((item) => String(item));
+    }
+  }
+  return normalized;
+}
+
+function normalizeErrorList(candidate) {
+  if (!Array.isArray(candidate)) {
+    return [];
+  }
+  return candidate
+    .filter((entry) => isPlainObject(entry))
+    .map((entry) => ({
+      ...entry,
+      path: typeof entry.path === "string" && entry.path ? entry.path : "<unknown>",
+      message: typeof entry.message === "string" ? entry.message : String(entry.message ?? ""),
+    }));
+}
+
 function normalizeImportedReport(rawReport) {
   if (!isPlainObject(rawReport)) {
     throw new Error("Die JSON-Datei muss ein Objekt im Report-Format enthalten.");
@@ -477,14 +536,14 @@ function normalizeImportedReport(rawReport) {
 
   return {
     ...rawReport,
-    files: Array.isArray(rawReport.files) ? rawReport.files : [],
+    files: Array.isArray(rawReport.files) ? rawReport.files.filter((entry) => isPlainObject(entry)) : [],
     summary: isPlainObject(rawReport.summary) ? rawReport.summary : {},
-    unused_imports: isPlainObject(rawReport.unused_imports) ? rawReport.unused_imports : {},
-    unused_definitions: isPlainObject(rawReport.unused_definitions) ? rawReport.unused_definitions : {},
-    missing_imports: isPlainObject(rawReport.missing_imports) ? rawReport.missing_imports : {},
-    missing_definitions: isPlainObject(rawReport.missing_definitions) ? rawReport.missing_definitions : {},
-    duplicate_imports: isPlainObject(rawReport.duplicate_imports) ? rawReport.duplicate_imports : {},
-    errors: Array.isArray(rawReport.errors) ? rawReport.errors : [],
+    unused_imports: normalizeFindingMap(rawReport.unused_imports),
+    unused_definitions: normalizeFindingMap(rawReport.unused_definitions),
+    missing_imports: normalizeFindingMap(rawReport.missing_imports),
+    missing_definitions: normalizeFindingMap(rawReport.missing_definitions),
+    duplicate_imports: normalizeFindingMap(rawReport.duplicate_imports),
+    errors: normalizeErrorList(rawReport.errors),
   };
 }
 
@@ -587,11 +646,15 @@ function persistDraft() {
     return;
   }
 
+  if (sourceKind !== "zip" && !isZipPlaceholderValue(elements.sourceCode.value)) {
+    draftCodeBuffer = elements.sourceCode.value;
+  }
+
   const payload = {
     sourceKind,
     currentFileName,
     currentZipBase64,
-    code: elements.sourceCode.value,
+    code: sourceKind === "zip" ? draftCodeBuffer : elements.sourceCode.value,
   };
 
   try {
@@ -636,6 +699,9 @@ function restoreDraft() {
 
   try {
     const saved = JSON.parse(raw);
+    if (!isPlainObject(saved)) {
+      throw new Error("invalid draft");
+    }
     isRestoringDraft = true;
     sourceKind = saved.sourceKind === "zip"
       ? "zip"
@@ -644,8 +710,16 @@ function restoreDraft() {
         : "snippet";
     currentFileName = typeof saved.currentFileName === "string" ? saved.currentFileName : "<snippet>";
     currentZipBase64 = typeof saved.currentZipBase64 === "string" ? saved.currentZipBase64 : null;
-    elements.sourceCode.value = typeof saved.code === "string" ? saved.code : "";
-    elements.fileName.textContent = currentZipBase64 ? currentFileName : "Zuletzt lokal geladen";
+    const restoredCode = typeof saved.code === "string" && !isZipPlaceholderValue(saved.code)
+      ? saved.code
+      : "";
+    draftCodeBuffer = restoredCode;
+    elements.sourceCode.value = restoredCode;
+    elements.fileName.textContent = currentZipBase64
+      ? currentFileName
+      : sourceKind === "file" && currentFileName
+        ? currentFileName
+        : "Zuletzt lokal geladen";
     setMode(sourceKind);
     setNotice(
       "Entwurf wiederhergestellt",
@@ -668,7 +742,8 @@ function restoreLastReport() {
   try {
     const saved = JSON.parse(raw);
     const isPersistedEnvelope = isPlainObject(saved) && isPlainObject(saved.report);
-    lastReport = isPersistedEnvelope ? saved.report : saved;
+    const normalized = normalizeImportedReport(isPersistedEnvelope ? saved.report : saved);
+    lastReport = normalized;
     lastReportMetadata = isPersistedEnvelope && isPlainObject(saved.metadata) ? saved.metadata : null;
     if (
       lastReportMetadata?.origin === "imported"
@@ -678,14 +753,22 @@ function restoreLastReport() {
       renderImportedReport(lastReport, lastReportMetadata.importedFileName);
       return;
     }
+    const hasFindings = reportHasFindings(lastReport);
     renderSummary(lastReport.summary, lastReport);
     renderFindings(lastReport);
     elements.jsonPreview.textContent = JSON.stringify(lastReport, null, 2);
     elements.downloadJson.disabled = false;
+    setState(
+      hasFindings ? t("web_state_findings", "Findings") : t("web_state_clean", "Sauber"),
+      hasFindings ? "state-warning" : "state-ok",
+    );
     if (elements.textReport.textContent === EMPTY_TEXT_REPORT) {
       elements.textReport.textContent = "Letzter JSON-Report lokal wiederhergestellt. Für einen frischen Textreport den Server erneut ansprechen.";
     }
   } catch {
+    lastReport = null;
+    lastReportMetadata = null;
+    elements.downloadJson.disabled = true;
     localStorage.removeItem(STORAGE_KEYS.report);
   }
 }
@@ -699,7 +782,10 @@ async function analyzeCurrentSource() {
     let requestBody;
     if (sourceKind === "zip") {
       if (!currentZipBase64) {
-        throw new Error("Bitte zuerst ein kleines ZIP-Archiv auswählen.");
+        const msg = "Bitte zuerst ein kleines ZIP-Archiv auswählen.";
+        renderError(msg);
+        setNotice(t("web_state_error", "Fehler"), msg, "warning");
+        return;
       }
       requestBody = {
         source_kind: "zip",
@@ -716,15 +802,39 @@ async function analyzeCurrentSource() {
       };
     }
 
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-    });
-    const payload = await response.json();
-    if (!response.ok || !payload.ok) {
-      throw new Error(payload.error || `HTTP ${response.status}`);
+    let response;
+    try {
+      response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      });
+    } catch (networkError) {
+      renderError(networkError instanceof Error ? networkError.message : "Server nicht erreichbar.");
+      elements.connectionStatus.textContent = "Server nicht erreichbar";
+      setNotice(
+        "Lokaler Server fehlt",
+        "Die Oberfläche bleibt nutzbar, aber neue Analysen brauchen den laufenden Python-Server.",
+        "warning",
+      );
+      return;
     }
+
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok || !payload?.ok) {
+      const apiMessage = payload?.error || `HTTP ${response.status}`;
+      renderError(apiMessage);
+      setNotice(t("web_state_error", "Fehler"), apiMessage, "warning");
+      await checkHealth();
+      return;
+    }
+
     renderResult(payload);
     setNotice(
       "Analyse lokal abgeschlossen",
@@ -732,14 +842,6 @@ async function analyzeCurrentSource() {
       "ok",
     );
     await checkHealth();
-  } catch (error) {
-    renderError(error.message);
-    elements.connectionStatus.textContent = "Server nicht erreichbar";
-    setNotice(
-      "Lokaler Server fehlt",
-      "Die Oberfläche bleibt nutzbar, aber neue Analysen brauchen den laufenden Python-Server.",
-      "warning",
-    );
   } finally {
     elements.analyzeButton.disabled = false;
   }
@@ -815,7 +917,9 @@ async function loadSelectedFile(file) {
   currentZipBase64 = null;
   currentFileName = file.name || "upload.py";
   elements.fileName.textContent = currentFileName;
-  elements.sourceCode.value = await file.text();
+  const textContent = await file.text();
+  draftCodeBuffer = textContent;
+  elements.sourceCode.value = textContent;
   setMode("file");
   persistDraft();
 }
@@ -907,6 +1011,7 @@ async function installApp() {
 function resetState() {
   currentFileName = "<snippet>";
   currentZipBase64 = null;
+  draftCodeBuffer = "";
   lastReport = null;
   lastReportMetadata = null;
   elements.sourceCode.value = "";
@@ -934,6 +1039,7 @@ elements.fileMode.addEventListener("click", () => setMode("file"));
 elements.zipMode.addEventListener("click", () => setMode("zip"));
 elements.analyzeButton.addEventListener("click", analyzeCurrentSource);
 elements.sampleButton.addEventListener("click", () => {
+  draftCodeBuffer = sampleCode;
   elements.sourceCode.value = sampleCode;
   setMode("snippet");
   persistDraft();
@@ -961,7 +1067,12 @@ elements.sourceFile.addEventListener("change", (event) => {
 elements.reportFile.addEventListener("change", (event) => {
   loadReportFile(event.target.files?.[0]);
 });
-elements.sourceCode.addEventListener("input", persistDraft);
+elements.sourceCode.addEventListener("input", () => {
+  if (sourceKind !== "zip" && !isZipPlaceholderValue(elements.sourceCode.value)) {
+    draftCodeBuffer = elements.sourceCode.value;
+  }
+  persistDraft();
+});
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
